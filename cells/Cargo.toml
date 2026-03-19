@@ -1,8 +1,7 @@
-[package]
-name = "kolibrios-cells"
-version = "0.1.0"
-edition = "2021"
-description = "KolibriOS AI Living Cell Architecture"
-license = "MIT"
-
-[dependencies]
+[workspace]
+members = [
+    "common",
+    "memory_cell",
+    "processor_cell",
+]
+resolver = "2"

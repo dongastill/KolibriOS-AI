@@ -1,0 +1,16 @@
+[package]
+name = "kolibrios-cells-common"
+version = "0.1.0"
+edition = "2021"
+description = "KolibriOS AI Living Cell Architecture - Common types and traits"
+license = "MIT"
+
+[dependencies]
+tonic = "0.12"
+prost = "0.13"
+prost-types = "0.13"
+prometheus = "0.13"
+tokio = { version = "1", features = ["full"] }
+
+[build-dependencies]
+tonic-build = "0.12"

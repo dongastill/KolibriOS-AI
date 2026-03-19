@@ -1,0 +1,17 @@
+[package]
+name = "kolibrios-processor-cell"
+version = "0.1.0"
+edition = "2021"
+description = "KolibriOS AI ProcessorCell - Simulated CPU core management cell"
+license = "MIT"
+
+[[bin]]
+name = "processor-cell"
+path = "src/main.rs"
+
+[dependencies]
+kolibrios-cells-common = { path = "../common" }
+tonic = "0.12"
+prost = "0.13"
+tokio = { version = "1", features = ["full"] }
+prometheus = "0.13"
