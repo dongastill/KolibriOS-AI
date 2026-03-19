@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+package kolibrios.cells;
+
+// ============================================================================
+// Common Types
+// ============================================================================
+
+message CellMetrics {
+    string cell_id = 1;
+    string cell_type = 2;
+    CellHealthStatus health = 3;
+    uint64 timestamp_ms = 4;
+    map<string, double> metrics = 5;
+}
+
+enum CellHealthStatus {
+    HEALTHY = 0;
+    DEGRADED = 1;
+    CRITICAL = 2;
+    RECOVERING = 3;
+}
+
+message CellCommand {
+    string command_id = 1;
+    string target_cell_id = 2;
+    CommandType command_type = 3;
+    map<string, string> parameters = 4;
+}
+
+enum CommandType {
+    ALLOCATE_MEMORY = 0;
+    DEALLOCATE_MEMORY = 1;
+    EXECUTE_TASK = 2;
+    ADJUST_PRIORITY = 3;
+    HEALTH_CHECK = 4;
+    SHUTDOWN = 5;
+}
+
+message CommandResponse {
+    string command_id = 1;
+    bool success = 2;
+    string message = 3;
+    map<string, string> result_data = 4;
+}
+
+// ============================================================================
+// MemoryCell Service
+// ============================================================================
+
+message AllocateRequest {
+    uint64 size_bytes = 1;
+    string label = 2;
+}
+
+message AllocateResponse {
+    bool success = 1;
+    uint64 block_id = 2;
+    uint64 offset = 3;
+    uint64 size_bytes = 4;
+    string message = 5;
+}
+
+message DeallocateRequest {
+    uint64 block_id = 1;
+}
+
+message DeallocateResponse {
+    bool success = 1;
+    uint64 freed_bytes = 2;
+    string message = 3;
+}
+
+message MemoryMetrics {
+    uint64 total_bytes = 1;
+    uint64 used_bytes = 2;
+    uint64 free_bytes = 3;
+    uint32 allocation_count = 4;
+    double fragmentation_ratio = 5;
+    CellHealthStatus health = 6;
+}
+
+message MemoryMetricsRequest {}
+
+service MemoryCellService {
+    rpc Allocate(AllocateRequest) returns (AllocateResponse);
+    rpc Deallocate(DeallocateRequest) returns (DeallocateResponse);
+    rpc GetMetrics(MemoryMetricsRequest) returns (MemoryMetrics);
+    rpc ReportMetrics(MemoryMetricsRequest) returns (CellMetrics);
+}
+
+// ============================================================================
+// ProcessorCell Service
+// ============================================================================
+
+message TaskRequest {
+    string task_id = 1;
+    string task_name = 2;
+    uint32 priority = 3;
+    uint64 estimated_cycles = 4;
+}
+
+message TaskResponse {
+    bool accepted = 1;
+    string task_id = 2;
+    string message = 3;
+}
+
+message TaskStatusRequest {
+    string task_id = 1;
+}
+
+enum TaskState {
+    QUEUED = 0;
+    RUNNING = 1;
+    COMPLETED = 2;
+    FAILED = 3;
+}
+
+message TaskStatusResponse {
+    string task_id = 1;
+    TaskState state = 2;
+    double progress_percent = 3;
+    uint64 cycles_used = 4;
+}
+
+message ProcessorMetrics {
+    uint32 total_cores = 1;
+    uint32 active_cores = 2;
+    double cpu_utilization = 3;
+    uint32 queued_tasks = 4;
+    uint32 completed_tasks = 5;
+    uint32 failed_tasks = 6;
+    CellHealthStatus health = 7;
+}
+
+message ProcessorMetricsRequest {}
+
+service ProcessorCellService {
+    rpc SubmitTask(TaskRequest) returns (TaskResponse);
+    rpc GetTaskStatus(TaskStatusRequest) returns (TaskStatusResponse);
+    rpc GetMetrics(ProcessorMetricsRequest) returns (ProcessorMetrics);
+    rpc ReportMetrics(ProcessorMetricsRequest) returns (CellMetrics);
+}
+
+// ============================================================================
+// Central Neural Device (CND) Service
+// ============================================================================
+
+message MetricsReport {
+    CellMetrics metrics = 1;
+}
+
+message MetricsAck {
+    bool received = 1;
+    string message = 2;
+}
+
+service CndService {
+    rpc SendMetrics(MetricsReport) returns (MetricsAck);
+    rpc GetCommand(CellMetrics) returns (CellCommand);
+}

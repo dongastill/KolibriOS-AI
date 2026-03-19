@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        component: [kernel, cells, koli_lang, unified_ai_agent]
+        component: [kernel, koli_lang, unified_ai_agent]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,12 +46,48 @@ jobs:
         working-directory: ${{ matrix.component }}
         run: cargo test --verbose
 
+  build-cells:
+    name: Build & Test (Cells Workspace)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Install protobuf compiler
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            cells/target/
+          key: ${{ runner.os }}-cargo-cells-${{ hashFiles('cells/**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-cells-
+
+      - name: Build all cells
+        working-directory: cells
+        run: cargo build --workspace --verbose
+
+      - name: Run all cell tests
+        working-directory: cells
+        run: cargo test --workspace --verbose
+
   lint-rust:
     name: Lint & Format (Rust)
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        component: [kernel, cells, koli_lang, unified_ai_agent]
+        component: [kernel, koli_lang, unified_ai_agent]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -82,10 +118,66 @@ jobs:
         working-directory: ${{ matrix.component }}
         run: cargo clippy -- -D warnings
 
+  lint-cells:
+    name: Lint & Format (Cells Workspace)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Install protobuf compiler
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            cells/target/
+          key: ${{ runner.os }}-cargo-cells-${{ hashFiles('cells/**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-cells-
+
+      - name: Check formatting
+        working-directory: cells
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (static analysis)
+        working-directory: cells
+        run: cargo clippy --workspace -- -D warnings
+
+  test-cnd:
+    name: Test CND Orchestrator (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: cells/cnd
+        run: pip install prometheus-client pytest
+
+      - name: Run CND tests
+        working-directory: cells/cnd
+        run: python -m pytest test_cnd.py -v
+
   static-analysis:
     name: Static Analysis Summary
     runs-on: ubuntu-latest
-    needs: [build-rust, lint-rust]
+    needs: [build-rust, build-cells, lint-rust, lint-cells, test-cnd]
     steps:
       - name: All checks passed
         run: echo "All build, test, and static analysis checks passed!"
