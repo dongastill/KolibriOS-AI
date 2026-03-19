@@ -1,0 +1,51 @@
+(* Koli Lang Grammar - EBNF *)
+(* KolibriOS AI Custom Programming Language *)
+
+program         = { declaration } ;
+
+declaration     = cell_decl
+                | function_decl
+                | variable_decl
+                | statement ;
+
+cell_decl       = "cell" , identifier , "{" , { cell_member } , "}" ;
+cell_member     = function_decl | variable_decl ;
+
+function_decl   = "fn" , identifier , "(" , [ param_list ] , ")" , [ "->" , type ] , block ;
+param_list      = param , { "," , param } ;
+param           = identifier , ":" , type ;
+
+variable_decl   = "let" , [ "mut" ] , identifier , [ ":" , type ] , "=" , expression , ";" ;
+
+statement       = expression_stmt
+                | if_stmt
+                | loop_stmt
+                | return_stmt
+                | spawn_stmt
+                | send_stmt
+                | receive_stmt ;
+
+expression_stmt = expression , ";" ;
+if_stmt         = "if" , expression , block , [ "else" , block ] ;
+loop_stmt       = "loop" , block ;
+return_stmt     = "return" , [ expression ] , ";" ;
+spawn_stmt      = "spawn" , identifier , "(" , [ arg_list ] , ")" , ";" ;
+send_stmt       = "send" , expression , "->" , identifier , ";" ;
+receive_stmt    = "receive" , identifier , "<-" , identifier , ";" ;
+
+block           = "{" , { declaration } , "}" ;
+
+expression      = assignment ;
+assignment      = identifier , "=" , expression | equality ;
+equality        = comparison , { ( "==" | "!=" ) , comparison } ;
+comparison      = term , { ( "<" | ">" | "<=" | ">=" ) , term } ;
+term            = factor , { ( "+" | "-" ) , factor } ;
+factor          = unary , { ( "*" | "/" ) , unary } ;
+unary           = ( "-" | "!" ) , unary | primary ;
+primary         = integer | float | string | identifier | "(" , expression , ")" ;
+
+type            = "i32" | "i64" | "f32" | "f64" | "bool" | "string" | identifier ;
+identifier      = letter , { letter | digit | "_" } ;
+integer         = digit , { digit } ;
+float           = digit , { digit } , "." , digit , { digit } ;
+string          = '"' , { character } , '"' ;

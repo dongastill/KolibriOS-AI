@@ -1,0 +1,8 @@
+[package]
+name = "kolibrios-cells"
+version = "0.1.0"
+edition = "2021"
+description = "KolibriOS AI Living Cell Architecture"
+license = "MIT"
+
+[dependencies]

@@ -1,0 +1,8 @@
+[package]
+name = "koli-lang"
+version = "0.1.0"
+edition = "2021"
+description = "Koli Lang - Custom programming language for KolibriOS AI"
+license = "MIT"
+
+[dependencies]

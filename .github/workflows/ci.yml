@@ -1,0 +1,91 @@
+name: KolibriOS AI CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-rust:
+    name: Build & Test (Rust)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [kernel, cells, koli_lang, unified_ai_agent]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ${{ matrix.component }}/target/
+          key: ${{ runner.os }}-cargo-${{ matrix.component }}-${{ hashFiles(format('{0}/Cargo.toml', matrix.component)) }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.component }}-
+
+      - name: Build
+        working-directory: ${{ matrix.component }}
+        run: cargo build --verbose
+
+      - name: Run tests
+        working-directory: ${{ matrix.component }}
+        run: cargo test --verbose
+
+  lint-rust:
+    name: Lint & Format (Rust)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [kernel, cells, koli_lang, unified_ai_agent]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ${{ matrix.component }}/target/
+          key: ${{ runner.os }}-cargo-${{ matrix.component }}-${{ hashFiles(format('{0}/Cargo.toml', matrix.component)) }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.component }}-
+
+      - name: Check formatting
+        working-directory: ${{ matrix.component }}
+        run: cargo fmt -- --check
+
+      - name: Run Clippy (static analysis)
+        working-directory: ${{ matrix.component }}
+        run: cargo clippy -- -D warnings
+
+  static-analysis:
+    name: Static Analysis Summary
+    runs-on: ubuntu-latest
+    needs: [build-rust, lint-rust]
+    steps:
+      - name: All checks passed
+        run: echo "All build, test, and static analysis checks passed!"

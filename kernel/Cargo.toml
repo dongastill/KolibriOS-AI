@@ -1,0 +1,15 @@
+[package]
+name = "kolibrios-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "KolibriOS AI Microkernel"
+license = "MIT"
+
+[dependencies]
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 2
